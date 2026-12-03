@@ -8,15 +8,21 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from jobradar.config import DigestConfig
 from jobradar.filters import FilterStats
-from jobradar.models import Job
+from jobradar.models import Job, clean_url
 from jobradar.scoring import ScoringReport
 from jobradar.sources import SourceReport
 
 TEMPLATES = Path(__file__).parent / "templates"
 REGION_TITLES = {"italy": "Italy and EU remote", "pakistan": "Pakistan"}
 STRONG_SCORE = 80
+GOOD_SCORE = 65
 
-_env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html", "j2"]))
+_env = Environment(
+    loader=FileSystemLoader(TEMPLATES),
+    autoescape=select_autoescape(["html", "j2"]),
+    trim_blocks=True,
+    lstrip_blocks=True,
+)
 
 
 @dataclass
@@ -36,9 +42,39 @@ def cv_label(job: Job, config: DigestConfig) -> str:
 def score_color(score: int) -> str:
     if score >= STRONG_SCORE:
         return "#15803d"
-    if score >= 65:
-        return "#4f46e5"
-    return "#b7791f"
+    if score >= GOOD_SCORE:
+        return "#1d4ed8"
+    return "#b45309"
+
+
+def score_band(score: int) -> str:
+    if score >= STRONG_SCORE:
+        return "strong"
+    if score >= GOOD_SCORE:
+        return "good"
+    return "possible"
+
+
+def _job_view(job: Job, number: int, config: DigestConfig) -> dict:
+    url = clean_url(job.url)
+    apply_url = clean_url(job.apply_url) if job.apply_url else None
+    score = job.score or 0
+    return {
+        "number": number,
+        "title": job.title,
+        "company": job.company,
+        "location": job.location,
+        "url": url,
+        "apply_url": apply_url if apply_url and apply_url != url else None,
+        "score": score,
+        "color": score_color(score),
+        "band": score_band(score),
+        "reason": job.reason,
+        "cv": cv_label(job, config),
+        "source": job.source,
+        "posted": f"{job.date_posted:%d %b}" if job.date_posted else None,
+        "flags": job.flags,
+    }
 
 
 def select_matches(jobs: list[Job], min_score: int, per_region: int) -> dict[str, list[Job]]:
@@ -78,37 +114,26 @@ def build_digest(
     subject += f", {run_date:%d %b}"
 
     sections = []
+    number = 0
     for region, region_jobs in chosen.items():
-        sections.append(
-            {
-                "title": REGION_TITLES[region],
-                "jobs": [
-                    {
-                        "title": j.title,
-                        "company": j.company,
-                        "location": j.location,
-                        "url": j.url,
-                        "apply_url": j.apply_url,
-                        "score": j.score,
-                        "color": score_color(j.score or 0),
-                        "reason": j.reason,
-                        "cv": cv_label(j, config),
-                        "source": j.source,
-                        "posted": f"{j.date_posted:%d %b}" if j.date_posted else None,
-                        "flags": j.flags,
-                    }
-                    for j in region_jobs
-                ],
-            }
-        )
+        views = []
+        for job in region_jobs:
+            number += 1
+            views.append(_job_view(job, number, config))
+        sections.append({"title": REGION_TITLES[region], "jobs": views})
+
+    tiles = [
+        {"value": shown, "label": "new matches", "color": "#111827"},
+        {"value": strong, "label": f"strong ({STRONG_SCORE}+)", "color": "#15803d"},
+        {"value": considered, "label": "postings screened", "color": "#111827"},
+    ]
 
     dropped_summary = ", ".join(f"{reason} {count}" for reason, count in filter_stats.dropped.most_common())
     context = dict(
         subject=subject,
         heading=config.subject_prefix,
         run_date=f"{run_date:%A %d %B %Y}",
-        total_shown=shown,
-        top_count=strong,
+        tiles=tiles,
         considered=considered,
         sections=sections,
         sources=sources,
@@ -120,17 +145,26 @@ def build_digest(
     )
     html = _env.get_template("digest.html.j2").render(**context)
 
-    lines = [subject, ""]
+    lines = [subject, f"{run_date:%A %d %B %Y}", ""]
     for section in sections:
-        lines.append(section["title"].upper())
+        lines += [section["title"].upper(), "=" * len(section["title"])]
         for item in section["jobs"]:
-            lines.append(f"[{item['score']}] {item['title']}, {item['company'] or 'company not listed'} ({item['location']})")
-            lines.append(f"    {item['reason']}")
-            lines.append(f"    Send: {item['cv']} | {item['source']} | {item['url']}")
-        lines.append("")
+            company = item["company"] or "Company not listed"
+            where = f", {item['location']}" if item["location"] else ""
+            lines.append(f"{item['number']}. {item['title']} [{item['score']}, {item['band']}]")
+            lines.append(f"   {company}{where}")
+            lines.append(f"   {item['reason']}")
+            meta = [f"Send: {item['cv']}", item["source"]]
+            if item["posted"]:
+                meta.append(f"Posted {item['posted']}")
+            lines.append("   " + " | ".join(meta + list(item["flags"])))
+            lines.append(f"   Link:  {item['url']}")
+            if item["apply_url"]:
+                lines.append(f"   Apply: {item['apply_url']}")
+            lines.append("")
     if not sections:
-        lines.append("No new postings cleared the bar today.")
+        lines += ["No new postings cleared the bar today.", ""]
     problems = [f"{r.name}: {e}" for r in sources for e in r.errors] + scoring.errors
     if problems:
-        lines += ["", "Issues:"] + [f"- {p}" for p in problems]
+        lines += ["Source issues:"] + [f"- {p}" for p in problems]
     return Digest(subject=subject, html=html, text="\n".join(lines) + "\n", shown=shown)

@@ -3,78 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>{{ subject }}</title>
+<style>
+  a { color: #1d4ed8; }
+  @media print {
+    body, .page { background: #ffffff !important; }
+    .card { page-break-inside: avoid; break-inside: avoid; }
+    .section-title { page-break-after: avoid; break-after: avoid; }
+  }
+</style>
 </head>
-<body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f2933;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;">
+<body class="page" style="margin:0;padding:0;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827;">
+<table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;">
 <tr><td align="center" style="padding:24px 12px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:680px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:700px;">
 
-<tr><td style="padding:0 4px 16px 4px;">
-  <div style="font-size:22px;font-weight:700;color:#1f2a44;">{{ heading }}</div>
-  <div style="font-size:14px;color:#52606d;margin-top:4px;">
-    {{ run_date }} &middot; {{ total_shown }} new match{{ '' if total_shown == 1 else 'es' }}
-    {%- if top_count %} &middot; {{ top_count }} strong{% endif %}
-    &middot; {{ considered }} new postings screened
-  </div>
+<tr><td style="padding:0 2px 6px 2px;">
+  <div style="font-size:24px;font-weight:bold;color:#111827;">{{ heading }}</div>
+  <div style="font-size:14px;color:#4b5563;margin-top:2px;">{{ run_date }}</div>
+</td></tr>
+
+<tr><td style="padding:10px 0 6px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <tr>
+    {% for tile in tiles %}
+    <td width="{{ (100 / tiles|length)|round(0, 'floor')|int }}%" style="padding:{{ '0 6px 0 0' if loop.first else ('0 0 0 6px' if loop.last else '0 3px') }};">
+      <div style="border:1px solid #d1d5db;border-radius:8px;background:#ffffff;padding:10px 12px;">
+        <div style="font-size:22px;font-weight:bold;color:{{ tile.color }};">{{ tile.value }}</div>
+        <div style="font-size:12px;color:#4b5563;">{{ tile.label }}</div>
+      </div>
+    </td>
+    {% endfor %}
+  </tr>
+  </table>
 </td></tr>
 
 {% if not sections %}
-<tr><td style="background:#ffffff;border-radius:10px;padding:20px;font-size:15px;color:#52606d;">
-  No new postings cleared the bar today. The radar will check again tomorrow.
+<tr><td style="padding-top:12px;">
+  <div style="border:1px solid #d1d5db;border-radius:8px;background:#ffffff;padding:18px;font-size:15px;color:#374151;">
+    No new postings cleared the bar today. The radar checks again tomorrow morning.
+  </div>
 </td></tr>
 {% endif %}
 
 {% for section in sections %}
-<tr><td style="padding:18px 4px 8px 4px;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4f46e5;">
-  {{ section.title }} &middot; {{ section.jobs|length }}
+<tr><td class="section-title" style="padding:22px 2px 8px 2px;border-bottom:2px solid #111827;">
+  <span style="font-size:15px;font-weight:bold;color:#111827;text-transform:uppercase;letter-spacing:0.05em;">{{ section.title }}</span>
+  <span style="font-size:13px;color:#4b5563;">&nbsp;&middot;&nbsp;{{ section.jobs|length }} job{{ '' if section.jobs|length == 1 else 's' }}</span>
 </td></tr>
 {% for job in section.jobs %}
-<tr><td style="background:#ffffff;border-radius:10px;padding:16px 18px;border-left:4px solid {{ job.color }};">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-  <tr>
-    <td style="vertical-align:top;">
-      <a href="{{ job.url }}" style="font-size:16px;font-weight:700;color:#1f2a44;text-decoration:none;">{{ job.title }}</a>
-      <div style="font-size:14px;color:#3e4c59;margin-top:3px;">{{ job.company or 'Company not listed' }}{% if job.location %} &middot; {{ job.location }}{% endif %}</div>
-    </td>
-    <td style="vertical-align:top;text-align:right;white-space:nowrap;padding-left:12px;">
-      <span style="display:inline-block;min-width:34px;padding:4px 8px;border-radius:14px;background:{{ job.color }};color:#ffffff;font-size:13px;font-weight:700;text-align:center;">{{ job.score }}</span>
-    </td>
-  </tr>
-  </table>
-  <div style="font-size:14px;color:#3e4c59;margin-top:8px;line-height:1.45;">{{ job.reason }}</div>
-  <div style="font-size:12px;color:#7b8794;margin-top:8px;">
-    <strong style="color:#1f2a44;">Send: {{ job.cv }}</strong>
-    &middot; {{ job.source }}
-    {%- if job.posted %} &middot; posted {{ job.posted }}{% endif %}
-    {%- for flag in job.flags %} &middot; {{ flag }}{% endfor %}
+<tr><td style="padding-top:10px;">
+  <div class="card" style="border:1px solid #d1d5db;border-left:5px solid {{ job.color }};border-radius:8px;background:#ffffff;padding:14px 16px;page-break-inside:avoid;break-inside:avoid;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td style="vertical-align:top;">
+        <div style="font-size:16px;font-weight:bold;line-height:1.3;">
+          <span style="color:#6b7280;">{{ job.number }}.</span>
+          <a href="{{ job.url }}" style="color:#111827;text-decoration:none;">{{ job.title }}</a>
+        </div>
+        <div style="font-size:14px;color:#374151;margin-top:3px;">
+          {{ job.company or 'Company not listed' }}{% if job.location %} &middot; {{ job.location }}{% endif %}
+        </div>
+      </td>
+      <td width="64" style="vertical-align:top;text-align:center;padding-left:10px;">
+        <div style="border:2px solid {{ job.color }};border-radius:8px;padding:3px 0;">
+          <div style="font-size:18px;font-weight:bold;color:{{ job.color }};line-height:1.2;">{{ job.score }}</div>
+          <div style="font-size:10px;color:{{ job.color }};text-transform:uppercase;letter-spacing:0.04em;">{{ job.band }}</div>
+        </div>
+      </td>
+    </tr>
+    </table>
+
+    <div style="font-size:14px;color:#1f2937;margin-top:8px;line-height:1.45;">{{ job.reason }}</div>
+
+    <div style="font-size:13px;color:#374151;margin-top:8px;line-height:1.5;">
+      <strong style="color:#111827;">Send:</strong> {{ job.cv }}
+      &nbsp;&middot;&nbsp; {{ job.source }}
+      {%- if job.posted %} &nbsp;&middot;&nbsp; Posted {{ job.posted }}{% endif %}
+      {%- for flag in job.flags %} &nbsp;&middot;&nbsp; {{ flag }}{% endfor %}
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;border-top:1px solid #e5e7eb;">
+    <tr>
+      <td width="52" style="vertical-align:top;padding-top:7px;font-size:12px;font-weight:bold;color:#374151;">Link</td>
+      <td style="vertical-align:top;padding-top:7px;font-size:12px;line-height:1.4;word-break:break-all;overflow-wrap:anywhere;">
+        <a href="{{ job.url }}" style="color:#1d4ed8;">{{ job.url }}</a>
+      </td>
+    </tr>
+    {% if job.apply_url %}
+    <tr>
+      <td width="52" style="vertical-align:top;padding-top:4px;font-size:12px;font-weight:bold;color:#374151;">Apply</td>
+      <td style="vertical-align:top;padding-top:4px;font-size:12px;line-height:1.4;word-break:break-all;overflow-wrap:anywhere;">
+        <a href="{{ job.apply_url }}" style="color:#1d4ed8;">{{ job.apply_url }}</a>
+      </td>
+    </tr>
+    {% endif %}
+    </table>
   </div>
-  {% if job.apply_url and job.apply_url != job.url %}
-  <div style="font-size:12px;margin-top:6px;"><a href="{{ job.apply_url }}" style="color:#4f46e5;">Apply on company site</a></div>
-  {% endif %}
 </td></tr>
-<tr><td style="height:10px;line-height:10px;font-size:0;">&nbsp;</td></tr>
 {% endfor %}
 {% endfor %}
 
-<tr><td style="padding:20px 4px 6px 4px;font-size:12px;font-weight:700;color:#52606d;text-transform:uppercase;letter-spacing:0.06em;">Source health</td></tr>
-<tr><td style="background:#ffffff;border-radius:10px;padding:12px 16px;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:12px;color:#3e4c59;">
-  {% for report in sources %}
-  <tr>
-    <td style="padding:3px 0;">{{ report.name }}</td>
-    <td style="padding:3px 0;text-align:right;white-space:nowrap;">{{ report.fetched }} fetched</td>
-  </tr>
-  {% for error in report.errors %}
-  <tr><td colspan="2" style="padding:0 0 4px 10px;color:#b42318;">{{ error }}</td></tr>
-  {% endfor %}
-  {% endfor %}
-  </table>
-  <div style="font-size:12px;color:#7b8794;margin-top:10px;line-height:1.5;">
-    Screening: {{ considered }} new after de-duplication &middot; dropped by rules: {{ dropped_summary or 'none' }}
-    &middot; below score {{ min_score }}: {{ below_threshold }}
-    {%- if scoring_model %} &middot; scored with {{ scoring_model }}{% endif %}
-    {%- for error in scoring_errors %}<br><span style="color:#b42318;">{{ error }}</span>{% endfor %}
+<tr><td style="padding:28px 2px 8px 2px;border-bottom:1px solid #9ca3af;">
+  <span style="font-size:13px;font-weight:bold;color:#374151;text-transform:uppercase;letter-spacing:0.05em;">Sources</span>
+</td></tr>
+<tr><td style="padding-top:8px;">
+  <div class="card" style="border:1px solid #d1d5db;border-radius:8px;background:#ffffff;padding:10px 14px;page-break-inside:avoid;break-inside:avoid;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:12px;color:#374151;">
+    <tr>
+      <td style="padding:4px 0;font-weight:bold;color:#111827;">Board</td>
+      <td style="padding:4px 8px;font-weight:bold;color:#111827;text-align:right;">Found</td>
+      <td style="padding:4px 0;font-weight:bold;color:#111827;">Status</td>
+    </tr>
+    {% for report in sources %}
+    <tr>
+      <td style="padding:4px 0;border-top:1px solid #f0f1f3;">{{ report.name }}</td>
+      <td style="padding:4px 8px;border-top:1px solid #f0f1f3;text-align:right;">{{ report.fetched }}</td>
+      <td style="padding:4px 0;border-top:1px solid #f0f1f3;color:{{ '#15803d' if report.ok else '#b91c1c' }};">
+        {{ 'OK' if report.ok else report.errors|join('; ') }}
+      </td>
+    </tr>
+    {% endfor %}
+    </table>
+    <div style="font-size:12px;color:#4b5563;margin-top:10px;line-height:1.5;">
+      {{ considered }} new postings screened.
+      {%- if dropped_summary %} Removed by rules: {{ dropped_summary }}.{% endif %}
+      Scored below {{ min_score }} or Italian required: {{ below_threshold }}.
+      {%- if scoring_model %} Ranked by {{ scoring_model }}.{% endif %}
+      {%- for error in scoring_errors %}<br><span style="color:#b91c1c;">{{ error }}</span>{% endfor %}
+    </div>
+    <div style="font-size:12px;color:#4b5563;margin-top:6px;">
+      Score: <span style="color:#15803d;font-weight:bold;">80+ strong</span>,
+      <span style="color:#1d4ed8;font-weight:bold;">65 to 79 good</span>,
+      <span style="color:#b45309;font-weight:bold;">{{ min_score }} to 64 possible</span>.
+    </div>
   </div>
 </td></tr>
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 REGIONS = ("italy", "pakistan")
-JOBSPY_SITES = ("linkedin", "indeed", "glassdoor", "google")
+JOBSPY_SITES = ("linkedin", "indeed")
 
 
 @dataclass
@@ -25,15 +25,8 @@ class SearchBlock:
 class ScrapingConfig:
     results_per_query: int = 20
     hours_old: int = 26
-    query_delay_seconds: float = 4.0
-
-
-@dataclass
-class RozeeConfig:
-    enabled: bool = True
-    queries: list[str] = field(default_factory=list)
-    max_detail_pages: int = 40
-    delay_seconds: float = 1.5
+    query_delay_seconds: float = 6.0
+    rate_limit_backoff_seconds: float = 60.0
 
 
 @dataclass
@@ -54,7 +47,7 @@ class FilterConfig:
 
 @dataclass
 class ScoringConfig:
-    models: list[str] = field(default_factory=lambda: ["gemini-flash-latest"])
+    models: list[str] = field(default_factory=lambda: ["gemini-3.5-flash-lite"])
     batch_size: int = 8
     max_description_chars: int = 1800
     min_score: int = 55
@@ -79,7 +72,6 @@ class Settings:
     profile: str
     scraping: ScrapingConfig
     searches: list[SearchBlock]
-    rozee: RozeeConfig
     mustakbil: MustakbilConfig
     filters: FilterConfig
     scoring: ScoringConfig
@@ -118,8 +110,8 @@ def _search_block(raw: dict) -> SearchBlock:
         raise ConfigError(f"Search '{block.name}': unsupported sites {sorted(unknown)}")
     if not block.queries:
         raise ConfigError(f"Search '{block.name}': at least one query is required")
-    if {"indeed", "glassdoor"} & set(block.sites) and not block.country_indeed:
-        raise ConfigError(f"Search '{block.name}': country_indeed is required for Indeed/Glassdoor")
+    if "indeed" in block.sites and not block.country_indeed:
+        raise ConfigError(f"Search '{block.name}': country_indeed is required for Indeed")
     return block
 
 
@@ -142,7 +134,6 @@ def load_settings(path: str | Path) -> Settings:
         profile=profile,
         scraping=ScrapingConfig(**raw.get("scraping", {})),
         searches=[_search_block(b) for b in raw.get("searches", [])],
-        rozee=RozeeConfig(**raw.get("rozee", {})),
         mustakbil=MustakbilConfig(**raw.get("mustakbil", {})),
         filters=FilterConfig(
             max_age_days=filters_raw.get("max_age_days", 4),

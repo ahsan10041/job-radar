@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
 from jobradar.models import Job
 
-SOURCE_PRIORITY = ["LinkedIn", "Indeed", "Glassdoor", "Rozee.pk", "Mustakbil", "Google Jobs"]
+SOURCE_PRIORITY = ["LinkedIn", "Indeed", "Mustakbil"]
+_LEGACY_URL_KEY = re.compile(r"^https?://")
 
 
 class SeenStore:
@@ -23,10 +25,9 @@ class SeenStore:
 
     def _prune(self) -> None:
         cutoff = (self.today - timedelta(days=self.ttl_days)).isoformat()
-        self._entries = {k: v for k, v in self._entries.items() if v >= cutoff}
-
-    def has_url(self, url: str) -> bool:
-        return url.split("?")[0].rstrip("/").lower() in self._entries
+        self._entries = {
+            k: v for k, v in self._entries.items() if v >= cutoff and not _LEGACY_URL_KEY.match(k)
+        }
 
     def has(self, job: Job) -> bool:
         return job.identity in self._entries or job.url_key in self._entries

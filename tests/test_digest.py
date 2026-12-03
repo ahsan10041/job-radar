@@ -36,29 +36,44 @@ def test_select_matches_threshold_cap_and_italian():
     assert [j.score for j in chosen["italy"]] == [64, 63, 62]
 
 
-def test_build_digest_renders_matches_and_health(settings):
+def test_build_digest_renders_matches_links_and_health(settings):
     jobs = [
-        _scored(score=88, title="Computer Vision Engineer"),
-        _scored(score=70, region="pakistan", title="Python <Developer>", url="p1", track="swe",
-                apply_url="https://careers.example.com/apply"),
+        _scored(score=88, title="Computer Vision Engineer", url="https://www.linkedin.com/jobs/view/1?trk=feed"),
+        _scored(score=70, region="pakistan", title="Python <Developer>", url="https://pk.indeed.com/viewjob?jk=p1",
+                source="Indeed", track="swe", apply_url="https://careers.example.com/apply?id=7&utm_source=indeed"),
         _scored(score=30, url="x", title="Data Analyst"),
     ]
     jobs[1].flags.append("Remote")
     stats = FilterStats(Counter({"title not relevant": 12}))
-    rozee = SourceReport("Rozee.pk")
-    rozee.error("search: HTTP 503")
-    sources = [SourceReport("LinkedIn (Italy)", fetched=40), rozee]
-    digest = build_digest(jobs, settings.digest, 55, sources, stats, ScoringReport(model="gemini-flash-latest"), 20, TODAY)
+    feed = SourceReport("Mustakbil")
+    feed.error("feed: HTTP 503")
+    sources = [SourceReport("LinkedIn (Italy)", fetched=40), feed]
+    digest = build_digest(jobs, settings.digest, 55, sources, stats, ScoringReport(model="gemini-3.5-flash"), 20, TODAY)
 
     assert digest.shown == 2
     assert digest.subject == "Job Radar: 2 new matches (1 strong), 03 Dec"
     html = digest.html
     assert "Computer Vision Engineer" in html and "Python &lt;Developer&gt;" in html
     assert "Data Analyst" not in html
-    assert "Send: AI/ML CV (English)" in html and "Send: Software CV (Pakistan)" in html
-    assert "Apply on company site" in html and "HTTP 503" in html and "title not relevant 12" in html
+    assert ">https://www.linkedin.com/jobs/view/1</a>" in html and "trk=feed" not in html
+    assert ">https://pk.indeed.com/viewjob?jk=p1</a>" in html
+    assert ">https://careers.example.com/apply?id=7</a>" in html and "utm_source" not in html
+    assert "AI/ML CV (English)" in html and "Software CV (Pakistan)" in html
+    assert "Site error" in html and "title not relevant 12" in html and "gemini-3.5-flash" in html
     assert "Italy and EU remote" in html and "Pakistan" in html
-    assert "[88] Computer Vision Engineer" in digest.text and "Rozee.pk: search: HTTP 503" in digest.text
+
+    text = digest.text
+    assert "1. Computer Vision Engineer [88, strong]" in text
+    assert "2. Python <Developer> [70, good]" in text
+    assert "Link:  https://pk.indeed.com/viewjob?jk=p1" in text
+    assert "Apply: https://careers.example.com/apply?id=7" in text
+    assert "Mustakbil: Site error" in text
+
+
+def test_apply_link_hidden_when_same_as_job_link(settings):
+    job = _scored(url="https://www.linkedin.com/jobs/view/9", apply_url="https://www.linkedin.com/jobs/view/9?trk=x")
+    digest = build_digest([job], settings.digest, 55, [], FilterStats(), ScoringReport(), 1, TODAY)
+    assert "Apply:" not in digest.text and ">Apply<" not in digest.html
 
 
 def test_empty_digest(settings):

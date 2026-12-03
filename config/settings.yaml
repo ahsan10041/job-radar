@@ -33,14 +33,16 @@ profile: |
 scraping:
   results_per_query: 20
   hours_old: 26
-  query_delay_seconds: 4
+  query_delay_seconds: 6
+  # When LinkedIn answers "too many requests", wait this long and retry that search once.
+  rate_limit_backoff_seconds: 60
 
 searches:
   - name: Italy
     region: italy
     location: Italy
     country_indeed: italy
-    sites: [linkedin, indeed, glassdoor]
+    sites: [linkedin, indeed]
     queries:
       - machine learning engineer
       - AI engineer
@@ -72,27 +74,6 @@ searches:
       - software engineer
       - python developer
       - backend developer
-
-  - name: Pakistan (Google Jobs)
-    region: pakistan
-    location: Pakistan
-    sites: [google]
-    queries:
-      - machine learning engineer
-      - python developer
-      - software engineer
-
-rozee:
-  enabled: true
-  queries:
-    - machine learning
-    - artificial intelligence
-    - computer vision
-    - python developer
-    - software engineer
-    - backend developer
-  max_detail_pages: 40
-  delay_seconds: 1.5
 
 mustakbil:
   enabled: true
@@ -174,8 +155,9 @@ filters:
     - 'italian[^.]{0,30}\b(b2|c1|c2)\b'
 
 scoring:
-  # Gemini model codes, tried in order. The "-latest" alias tracks Google's newest Flash model.
-  models: [gemini-flash-latest, gemini-3.5-flash-lite]
+  # Gemini model codes, tried in order; a model that fails is skipped for the rest of the run.
+  # Flash-Lite answers in seconds on the free tier, while the larger Flash models often time out.
+  models: [gemini-3.5-flash-lite, gemini-2.5-flash-lite]
   batch_size: 8
   max_description_chars: 1800
   min_score: 55

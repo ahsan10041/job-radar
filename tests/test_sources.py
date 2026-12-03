@@ -5,9 +5,9 @@ from datetime import date
 
 import pandas as pd
 
-from jobradar.config import RozeeConfig, ScrapingConfig, SearchBlock
+from jobradar.config import ScrapingConfig, SearchBlock
 from jobradar.filters import title_matches
-from jobradar.sources import jobspy_source, mustakbil, rozee
+from jobradar.sources import SourceReport, friendly, jobspy_source, mustakbil
 
 
 def _frame(rows, errors=None):
@@ -16,119 +16,92 @@ def _frame(rows, errors=None):
     return frame
 
 
+def _row(site, title, url, **extra):
+    row = {
+        "site": site, "title": title, "company": "Acme", "location": "Rome, Italy", "job_url": url,
+        "job_url_direct": None, "description": "Python", "date_posted": date(2026, 12, 2), "is_remote": None,
+    }
+    row.update(extra)
+    return row
+
+
 def test_jobspy_block_converts_rows_and_reports_errors():
     block = SearchBlock(
-        name="Italy", region="italy", sites=["linkedin", "indeed", "google"],
-        queries=["machine learning engineer"], location="Italy", country_indeed="italy",
+        name="Italy", region="italy", sites=["linkedin", "indeed"],
+        queries=["machine learning engineer", "python developer"], location="Italy", country_indeed="italy",
     )
-    calls = []
+    calls, sleeps = [], []
 
     def fake_scrape(**kwargs):
         calls.append(kwargs)
-        if kwargs["site_name"] == ["google"]:
-            raise RuntimeError("blocked by google")
+        if kwargs["search_term"] == "python developer":
+            raise RuntimeError("connection reset")
         return _frame(
             [
-                {
-                    "site": "linkedin", "title": "ML Engineer", "company": "Acme", "location": "Rome, Italy",
-                    "job_url": "https://linkedin.com/jobs/view/9", "job_url_direct": float("nan"),
-                    "description": "Python and PyTorch", "date_posted": date(2026, 12, 2), "is_remote": None,
-                },
-                {
-                    "site": "indeed", "title": None, "company": "X", "location": "",
-                    "job_url": "https://it.indeed.com/viewjob?jk=1", "job_url_direct": None,
-                    "description": None, "date_posted": None, "is_remote": False,
-                },
+                _row("linkedin", "ML Engineer", "https://linkedin.com/jobs/view/9", job_url_direct=float("nan")),
+                _row("indeed", None, "https://it.indeed.com/viewjob?jk=1"),
             ],
-            errors={"indeed": "HTTP 403"},
+            errors={"indeed": "response status code 403 (blocked: use a proxy)"},
         )
 
-    jobs, reports = jobspy_source.fetch_search_block(block, ScrapingConfig(), scrape=fake_scrape, sleep=lambda s: None)
+    jobs, reports = jobspy_source.fetch_search_block(block, ScrapingConfig(), scrape=fake_scrape, sleep=sleeps.append)
 
-    assert len(calls) == 2
+    assert [c["search_term"] for c in calls] == ["machine learning engineer", "python developer"]
     assert calls[0]["site_name"] == ["linkedin", "indeed"]
     assert calls[0]["country_indeed"] == "italy" and calls[0]["fetch_description"] is True
-    assert calls[1]["google_search_term"] == "machine learning engineer jobs in Italy since yesterday"
+    assert sleeps == [ScrapingConfig().query_delay_seconds]
     assert len(jobs) == 1
     job = jobs[0]
     assert (job.source, job.title, job.region, job.apply_url) == ("LinkedIn", "ML Engineer", "italy", None)
     assert job.date_posted == date(2026, 12, 2) and job.is_remote is False
     by_name = {r.name: r for r in reports}
     assert by_name["LinkedIn (Italy)"].fetched == 1
-    assert by_name["Indeed (Italy)"].errors == ["HTTP 403"]
-    assert "blocked by google" in by_name["Google Jobs (Italy)"].errors[0]
+    assert by_name["LinkedIn (Italy)"].errors == ["RuntimeError: connection reset"]
+    assert by_name["Indeed (Italy)"].errors == ["Blocked by the site", "RuntimeError: connection reset"]
 
 
-def test_rozee_link_extraction(fixture_text):
-    links = rozee.extract_listing_links(fixture_text("rozee_search.html"))
-    assert ("backend-python-django-developer-lahore", "2003158") in links
-    assert ("machine-learning-engineer-islamabad", "2004001") in links
-    assert len([l for l in links if l[1] == "2003158"]) == 1
-    assert len(links) == 4
+def test_linkedin_rate_limit_waits_and_retries_once():
+    block = SearchBlock(name="Pakistan", region="pakistan", sites=["linkedin", "indeed"],
+                        queries=["python developer"], location="Pakistan", country_indeed="pakistan")
+    calls, sleeps = [], []
+
+    def fake_scrape(**kwargs):
+        calls.append(kwargs["site_name"])
+        if len(calls) == 1:
+            return _frame([_row("indeed", "Python Developer", "https://pk.indeed.com/viewjob?jk=5")],
+                          errors={"linkedin": "response status code 429 (blocked: use a proxy)"})
+        return _frame([_row("linkedin", "Python Developer", "https://www.linkedin.com/jobs/view/5")])
+
+    config = ScrapingConfig(rate_limit_backoff_seconds=60)
+    jobs, reports = jobspy_source.fetch_search_block(block, config, scrape=fake_scrape, sleep=sleeps.append)
+
+    assert calls == [["linkedin", "indeed"], ["linkedin"]]
+    assert sleeps == [60]
+    assert sorted(j.source for j in jobs) == ["Indeed", "LinkedIn"]
+    assert all(r.ok for r in reports)
 
 
-def test_rozee_job_page_parsing(fixture_text):
-    url = "https://www.rozee.pk/backend-python-django-developer-lahore-jobs-2003158"
-    job = rozee.parse_job_page(fixture_text("rozee_job.html"), url)
-    assert job is not None
-    assert job.title == "Backend Python Django Developer"
-    assert job.company == "SiliconNexus"
-    assert job.location == "Lahore, Pakistan"
-    assert job.date_posted == date(2026, 12, 1)
-    assert job.region == "pakistan" and job.source == "Rozee.pk"
-    assert "Django REST Framework" in job.description
-    assert "fast-growing technology company" in job.description
+def test_linkedin_rate_limit_reported_when_retry_fails():
+    block = SearchBlock(name="EU remote", region="italy", sites=["linkedin"], queries=["computer vision"])
+
+    def fake_scrape(**kwargs):
+        return _frame([], errors={"linkedin": "response status code 429 (blocked: use a proxy)"})
+
+    jobs, reports = jobspy_source.fetch_search_block(block, ScrapingConfig(), scrape=fake_scrape, sleep=lambda s: None)
+    assert jobs == [] and reports[0].errors == ["Rate limited by the site"]
 
 
-def test_rozee_parse_rejects_unknown_layout():
-    assert rozee.parse_job_page("<html><title>Something else</title></html>", "u") is None
-
-
-def test_fetch_rozee_filters_titles_and_skips_seen(settings, fixture_text):
-    pages = {
-        "search": fixture_text("rozee_search.html"),
-        "job": fixture_text("rozee_job.html"),
-    }
-    fetched = []
-
-    def fake_get(url):
-        fetched.append(url)
-        return pages["search"] if "/jsearch/" in url else pages["job"]
-
-    config = RozeeConfig(enabled=True, queries=["python developer"], max_detail_pages=10, delay_seconds=0)
-    seen = {"https://www.rozee.pk/machine-learning-engineer-islamabad-jobs-2004001"}
-    jobs, report = rozee.fetch_rozee(
-        config,
-        lambda t: title_matches(t, settings.filters),
-        lambda u: u in seen,
-        fetch=fake_get,
-        sleep=lambda s: None,
-    )
-    detail_urls = [u for u in fetched if "/jsearch/" not in u]
-    assert detail_urls == ["https://www.rozee.pk/backend-python-django-developer-lahore-jobs-2003158"]
-    assert len(jobs) == 1 and report.fetched == 1 and not report.errors
-
-
-def test_fetch_rozee_reports_empty_search(settings):
-    config = RozeeConfig(enabled=True, queries=["python"], delay_seconds=0)
-    jobs, report = rozee.fetch_rozee(
-        config, lambda t: True, lambda u: False, fetch=lambda u: "<html></html>", sleep=lambda s: None
-    )
-    assert jobs == [] and "no listings found" in report.errors[0]
-
-
-def test_source_report_collapses_repeated_errors():
-    from jobradar.sources import SourceReport
-
+def test_source_report_groups_errors_in_plain_words():
     report = SourceReport("LinkedIn (Italy)")
     for keyword in ("machine+learning", "python+developer", "computer+vision"):
         report.error(
             "HTTPSConnectionPool(host='www.linkedin.com', port=443): Max retries exceeded with url: "
             f"/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords={keyword}&location=Italy (Caused by 429)"
         )
-    report.error("Glassdoor blocked")
-    assert len(report.errors) == 2
-    assert report.errors[0].endswith("(x3)") and "seeMoreJobPostings" not in report.errors[0]
+    report.error("feed is not valid XML")
+    assert report.errors == ["Rate limited by the site (3 searches)", "feed is not valid XML"]
+    assert not report.ok and SourceReport("x").ok
+    assert friendly("HTTP 503 Service Unavailable") == "Site error"
 
 
 def test_mustakbil_feed_parsing(settings, fixture_text):

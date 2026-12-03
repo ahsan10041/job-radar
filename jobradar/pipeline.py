@@ -13,7 +13,7 @@ from jobradar.filters import FilterStats, apply_rules, title_matches
 from jobradar.models import Job
 from jobradar.scoring import GenerateFn, Scorer, ScoringReport
 from jobradar.sources import SourceReport
-from jobradar.sources import jobspy_source, mustakbil, rozee
+from jobradar.sources import jobspy_source, mustakbil
 from jobradar.state import SeenStore, dedupe
 
 log = logging.getLogger(__name__)
@@ -24,7 +24,6 @@ class Hooks:
     """Injection points so tests can run the pipeline without network access."""
 
     scrape: Callable | None = None
-    rozee_get: Callable[[str], str] | None = None
     mustakbil_get: Callable[[str], bytes] | None = None
     generate: GenerateFn | None = None
     sleep: Callable[[float], None] | None = None
@@ -65,12 +64,6 @@ def collect(settings: Settings, store: SeenStore, hooks: Hooks) -> tuple[list[Jo
 
     def title_ok(title: str) -> bool:
         return title_matches(title, settings.filters)
-
-    found, report = rozee.fetch_rozee(
-        settings.rozee, title_ok, store.has_url, **_kwargs(fetch=hooks.rozee_get), **sleep_kw
-    )
-    jobs += found
-    reports.append(report)
 
     found, report = mustakbil.fetch_mustakbil(settings.mustakbil, title_ok, **_kwargs(fetch=hooks.mustakbil_get))
     jobs += found

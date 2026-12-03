@@ -67,7 +67,10 @@ def make_gemini_generate(api_key: str) -> GenerateFn:
     from google import genai
     from google.genai import errors, types
 
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=90_000, retry_options=types.HttpRetryOptions(attempts=1)),
+    )
 
     def generate(model: str, system: str, prompt: str) -> str:
         try:
@@ -142,11 +145,13 @@ class Scorer:
         self.generate = generate
         self.sleep = sleep
         self.pause_seconds = pause_seconds
+        self.unavailable: set[str] = set()
 
     def _call(self, prompt: str, report: ScoringReport) -> list[dict]:
         last_error: Exception | None = None
-        models = ([report.model] if report.model else []) + [m for m in self.config.models if m != report.model]
-        for model in models:
+        preferred = [report.model] if report.model else []
+        models = [m for m in preferred + list(self.config.models) if m not in self.unavailable]
+        for model in dict.fromkeys(models):
             for attempt in range(3):
                 try:
                     raw = self.generate(model, self.system, prompt)
@@ -157,9 +162,11 @@ class Scorer:
                     return data
                 except ScoringUnavailable as exc:
                     last_error = exc
-                    if " 429" in f" {exc}" or "RESOURCE_EXHAUSTED" in str(exc):
+                    if (" 429" in f" {exc}" or "RESOURCE_EXHAUSTED" in str(exc)) and attempt < 2:
                         self.sleep(20 * (attempt + 1))
                         continue
+                    log.warning("Model %s unavailable for this run: %s", model, exc)
+                    self.unavailable.add(model)
                     break
                 except (ValueError, json.JSONDecodeError) as exc:
                     last_error = exc

@@ -22,6 +22,9 @@ def _fake_scrape(**kwargs):
             {"site": "indeed", "title": "Junior Machine Learning Engineer", "company": "Vision S.r.l.",
              "location": "Roma", "job_url": "https://it.indeed.com/viewjob?jk=100", "job_url_direct": None,
              "description": "short", "date_posted": date(2026, 12, 2), "is_remote": False},
+            {"site": "indeed", "title": "Junior Python Developer", "company": "Code Srl",
+             "location": "Milano", "job_url": "https://it.indeed.com/viewjob?jk=101", "job_url_direct": None,
+             "description": "Python and FastAPI.", "date_posted": date(2026, 12, 2), "is_remote": False},
             {"site": "linkedin", "title": "Senior Data Engineer", "company": "BigCo", "location": "Milan",
              "job_url": "https://www.linkedin.com/jobs/view/101", "job_url_direct": None,
              "description": "", "date_posted": date(2026, 12, 2), "is_remote": False},
@@ -50,7 +53,6 @@ def _fake_generate(model, system, prompt):
 def _hooks(fixture_text):
     return Hooks(
         scrape=_fake_scrape,
-        rozee_get=lambda url: fixture_text("rozee_search.html") if "/jsearch/" in url else fixture_text("rozee_job.html"),
         mustakbil_get=lambda url: fixture_text("mustakbil_feed.xml").encode(),
         generate=_fake_generate,
         sleep=lambda s: None,
@@ -62,7 +64,7 @@ def test_end_to_end_run(settings, fixture_text, tmp_path):
 
     titles = sorted(j.title for j in result.scored)
     assert titles == [
-        "AI Engineer", "Backend Python Django Developer", "Junior Machine Learning Engineer",
+        "AI Engineer", "Junior Machine Learning Engineer", "Junior Python Developer",
         "Python Developer", "Python Developer",
     ]
     ml = next(j for j in result.scored if j.title == "Junior Machine Learning Engineer")

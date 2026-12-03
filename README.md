@@ -1,20 +1,20 @@
 # Job Radar
 
-A daily email with new job postings that actually fit your profile, pulled from LinkedIn, Indeed, Glassdoor, Google Jobs, Rozee.pk and Mustakbil, filtered by rules and ranked by an AI model against your CV.
+A daily email with new job postings that actually fit your profile, pulled from LinkedIn, Indeed and Mustakbil, filtered by rules and ranked by an AI model against your CV.
 
 Every morning GitHub Actions runs the pipeline:
 
-1. **Collect** new postings from the last day for Italy (LinkedIn, Indeed, Glassdoor), EU-remote roles (LinkedIn) and Pakistan (LinkedIn, Indeed, Google Jobs, Rozee.pk, Mustakbil).
+1. **Collect** new postings from the last day for Italy (LinkedIn, Indeed), EU-remote roles (LinkedIn) and Pakistan (LinkedIn, Indeed, Mustakbil).
 2. **De-duplicate** the same opening found on several boards, and skip anything already sent on a previous day.
 3. **Filter by rules**: irrelevant or senior titles, postings older than a few days, roles asking for more than 3 years of experience, and roles that require fluent Italian.
 4. **Score with Gemini** (free tier): each remaining posting gets a 0 to 100 fit score, the CV to send (AI/ML or Software, English, Italian or Pakistan version) and a one-line reason.
-5. **Email** a ranked digest, with a source-health section that shows any board that failed that day.
+5. **Email** a ranked, numbered digest. Every job shows its full link (and the company's apply link when there is one) as text, so the links survive when the email is printed or saved as PDF. A sources table at the bottom shows any board that failed that day.
 
 ## Setup (about 10 minutes)
 
 ### 1. Create the repository
 
-Create a **private** GitHub repository and push this project to it. Private repos get 2,000 free Actions minutes a month, and a daily run takes roughly 10 to 20 minutes.
+Create a **private** GitHub repository and push this project to it. Private repos get 2,000 free Actions minutes a month, and a daily run takes roughly 10 to 15 minutes.
 
 ### 2. Get a Gemini API key
 
@@ -53,7 +53,8 @@ Everything lives in `config/settings.yaml`:
 
 - `profile`: the candidate summary the AI scores against. Update it when your CV changes.
 - `searches`: which boards, locations and search terms to use for each region.
-- `rozee`, `mustakbil`: search terms for Rozee.pk and the Mustakbil RSS feed.
+- `scraping`: results per search, how far back to look, the pause between searches and the wait before retrying a rate-limited LinkedIn search.
+- `mustakbil`: the Mustakbil RSS feed and the categories to keep.
 - `filters`: title include and exclude patterns, maximum years of experience, Italian-requirement patterns.
 - `scoring`: Gemini models (tried in order), batch size and the minimum score shown in the email.
 - `digest`: how many matches per region, the email subject prefix and which CV label maps to which track.
@@ -74,8 +75,8 @@ Options: `--dry-run` (no email, no state change), `--no-email` (save state witho
 
 ## Good to know
 
-- **LinkedIn and Glassdoor have no public job API.** The scrapers use their public, logged-out search pages, so your accounts are never involved, but these sites sometimes rate-limit or block GitHub's servers. When that happens the board shows an error under *Source health* and the rest of the digest still arrives. Indeed, the Mustakbil feed and Rozee.pk are usually the most reliable.
-- **Rozee.pk** is parsed from its job pages. If Rozee changes its layout the digest will report "layout not recognised" or "no listings found"; adjust `jobradar/sources/rozee.py`.
+- **LinkedIn has no public job API.** The scraper uses its public, logged-out search pages, so your account is never involved. LinkedIn limits how fast these pages can be read; when it says "too many requests" the radar waits a minute and retries that search once. If it still fails, the sources table says so and the rest of the digest still arrives.
+- **Boards that are not included.** Glassdoor, Bayt and Rozee.pk block automated access from GitHub's servers, and Google Jobs returns no results to scripts, so they are left out. For Rozee.pk, use its own job alerts (the *Create Alert* button on a search page), which email you directly.
 - **Seen jobs** are stored in `state/seen.json`, committed back by the workflow after each run, so a posting is only ever sent once. Entries expire after 60 days.
 - **Gemini quotas**: if the free quota runs out, the affected postings fall back to keyword ranking and the digest says so.
 
@@ -83,7 +84,7 @@ Options: `--dry-run` (no email, no state change), `--no-email` (save state witho
 
 ```
 config/settings.yaml           search terms, filters, scoring and digest settings
-jobradar/sources/              LinkedIn/Indeed/Glassdoor/Google (JobSpy), Rozee.pk, Mustakbil
+jobradar/sources/              LinkedIn and Indeed (JobSpy), Mustakbil RSS
 jobradar/filters.py            title, age, experience and Italian-requirement rules
 jobradar/scoring.py            Gemini scoring with keyword fallback
 jobradar/digest.py             HTML and plain-text email
