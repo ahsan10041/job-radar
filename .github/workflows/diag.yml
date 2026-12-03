@@ -14,4 +14,4 @@ jobs:
       - run: pip install -q google-genai==3.7.0
       - env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python diag.py
+        run: python -u diag.py
