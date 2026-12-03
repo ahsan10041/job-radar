@@ -75,7 +75,7 @@ Options: `--dry-run` (no email, no state change), `--no-email` (save state witho
 
 ## Good to know
 
-- **LinkedIn has no public job API.** The scraper uses its public, logged-out search pages, so your account is never involved. LinkedIn limits how fast these pages can be read; when it says "too many requests" the radar waits a minute and retries that search once. If it still fails, the sources table says so and the rest of the digest still arrives.
+- **LinkedIn has no public job API.** The scraper uses its public, logged-out search pages, so your account is never involved. LinkedIn limits how fast these pages can be read; when it says "too many requests" the radar waits 90 seconds and retries that search once. If it still fails, the sources table says so and the rest of the digest still arrives.
 - **Boards that are not included.** Glassdoor, Bayt and Rozee.pk block automated access from GitHub's servers, and Google Jobs returns no results to scripts, so they are left out. For Rozee.pk, use its own job alerts (the *Create Alert* button on a search page), which email you directly.
 - **Seen jobs** are stored in `state/seen.json`, committed back by the workflow after each run, so a posting is only ever sent once. Entries expire after 60 days.
 - **Gemini quotas**: if the free quota runs out, the affected postings fall back to keyword ranking and the digest says so.

@@ -33,9 +33,9 @@ profile: |
 scraping:
   results_per_query: 20
   hours_old: 26
-  query_delay_seconds: 6
+  query_delay_seconds: 15
   # When LinkedIn answers "too many requests", wait this long and retry that search once.
-  rate_limit_backoff_seconds: 60
+  rate_limit_backoff_seconds: 90
 
 searches:
   - name: Italy
