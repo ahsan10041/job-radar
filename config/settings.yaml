@@ -1,0 +1,200 @@
+# Job Radar configuration. Edit this file to change what gets searched and how jobs are ranked.
+
+profile: |
+  Ahsan Ali. Master's student in Computer Science at Sapienza University of Rome, graduating June 2027
+  (average grade 27/30, all coursework completed, thesis in progress). Bachelor of Science in Computer
+  Science, University of Debrecen, Hungary (GPA 4.27/5, Stipendium Hungaricum scholarship).
+
+  Thesis: a decoupled detect, classify and segment pipeline for prehistoric rock-art photographs
+  (YOLO11 class-agnostic detector, DINOv2 ViT-L classifier, SAM 2.1 segmenter), site-grouped
+  cross-validation, training on an HPC cluster with SLURM.
+
+  Experience: Junior Software Engineer at CodianSoft (2025, remote, Python and Node.js production
+  features, REST APIs, MySQL/PostgreSQL/MongoDB). Python Developer Intern at APPECOMPRO (2024).
+  Web Developer Intern at LimeLight Renhold (2024, JavaScript, HTML/CSS). Java Developer Intern at
+  LetsGrowMore (2023, Spring Boot).
+
+  Projects: real-time face recognition and anti-spoofing system (FaceNet, BlazeFace, Flask, REST API),
+  serverless image processing on AWS Lambda, KINESIS webcam pose-tracking exercise coach (MediaPipe,
+  JavaScript), UML to SQL model transformation tool, car damage assessment (VGG16), cotton disease
+  classification (ResNet50).
+
+  Skills: Python, PyTorch, TensorFlow/Keras, Ultralytics YOLO, DINOv2, SAM, scikit-learn, OpenCV,
+  MediaPipe, Java, C++, JavaScript, SQL, Flask, Node.js, Spring Boot, REST APIs, PostgreSQL, MySQL,
+  MongoDB, AWS (Lambda, S3, CloudWatch), Docker, Linux, Git, SLURM.
+
+  Languages: English C1, Italian A1 (cannot work in Italian). Based in Rome, eligible to work in Italy.
+  Open to: AI/ML engineer, computer vision, machine learning, data science with strong engineering,
+  software engineer, backend and Python developer roles at entry, junior or graduate level
+  (up to about 2 years of experience). Graduate programmes are a strong fit.
+  Targets: Rome (on-site or hybrid), anywhere in Italy, remote roles open to Italy, and Pakistan
+  (remote now, on-site after relocating in mid 2027).
+
+scraping:
+  results_per_query: 20
+  hours_old: 26
+  query_delay_seconds: 4
+
+searches:
+  - name: Italy
+    region: italy
+    location: Italy
+    country_indeed: italy
+    sites: [linkedin, indeed, glassdoor]
+    queries:
+      - machine learning engineer
+      - AI engineer
+      - computer vision
+      - software engineer
+      - python developer
+      - backend developer
+      - graduate program software
+
+  - name: EU remote
+    region: italy
+    location: European Union
+    remote: true
+    sites: [linkedin]
+    queries:
+      - machine learning engineer
+      - computer vision
+      - python developer
+
+  - name: Pakistan
+    region: pakistan
+    location: Pakistan
+    country_indeed: pakistan
+    sites: [linkedin, indeed]
+    queries:
+      - machine learning engineer
+      - AI engineer
+      - computer vision
+      - software engineer
+      - python developer
+      - backend developer
+
+  - name: Pakistan (Google Jobs)
+    region: pakistan
+    location: Pakistan
+    sites: [google]
+    queries:
+      - machine learning engineer
+      - python developer
+      - software engineer
+
+rozee:
+  enabled: true
+  queries:
+    - machine learning
+    - artificial intelligence
+    - computer vision
+    - python developer
+    - software engineer
+    - backend developer
+  max_detail_pages: 40
+  delay_seconds: 1.5
+
+mustakbil:
+  enabled: true
+  feed_url: https://rss.mustakbil.com/jobs-rss?c=162
+  category_pattern: '\bIT\b|software|computer|data|web|engineer|telecom'
+
+filters:
+  max_age_days: 4
+  max_years_required: 3
+  title_include:
+    - '\bmachine learning\b'
+    - '\bml\b'
+    - '\bmlops\b'
+    - '\bai\b'
+    - '\bartificial intelligence\b'
+    - '\bdeep learning\b'
+    - '\bcomputer vision\b'
+    - '\bvision\b'
+    - '\bdata scien'
+    - '\bnlp\b'
+    - '\bllm'
+    - '\bsoftware\b'
+    - '\bdeveloper\b'
+    - '\bengineer\b'
+    - '\bprogrammer\b'
+    - '\bpython\b'
+    - '\bbackend\b'
+    - '\bback-end\b'
+    - '\bfull[- ]?stack\b'
+    - '\bgraduate\b'
+    - '\bsviluppatore\b'
+    - '\bingegnere\b'
+    - '\bprogrammatore\b'
+  title_exclude:
+    - '\bsenior\b'
+    - '\bsr\.?\b'
+    - '\blead\b'
+    - '\bprincipal\b'
+    - '\bstaff\b'
+    - '\bhead of\b'
+    - '\bmanager\b'
+    - '\bdirector\b'
+    - '\barchitect\b'
+    - '\bvp\b'
+    - '\bchief\b'
+    - '\bsales\b'
+    - '\bmarketing\b'
+    - '\brecruit'
+    - '\bteacher\b'
+    - '\btutor\b'
+    - '\binstructor\b'
+    - '\bmechanical\b'
+    - '\bcivil\b'
+    - '\belectrical\b'
+    - '\bhvac\b'
+    - '\bsite engineer\b'
+    - '\bsales engineer\b'
+    - '\bfield engineer\b'
+    - '\bsupport engineer\b'
+    - '\bsap\b'
+    - '\bsalesforce\b'
+    - '\bwordpress\b'
+    - '\bshopify\b'
+    - '\bphp\b'
+    - '\b\.net\b'
+    - '\bc#\b'
+    - '\bios\b'
+    - '\bandroid\b'
+    - '\bflutter\b'
+  italian_required_patterns:
+    - 'madrelingua italian'
+    - '(ottima|buona|fluente|perfetta|eccellente|elevata) (conoscenza|padronanza) (della )?(lingua )?italian'
+    - 'italiano (fluente|madrelingua|parlato e scritto)'
+    - 'fluen(t|cy) (in )?italian'
+    - 'native(-level| level)? italian'
+    - 'italian (language )?(is )?(required|mandatory|essential|a must)'
+    - '(proficient|proficiency) in italian'
+    - '\b(b2|c1|c2)\b[^.]{0,30}italian'
+    - 'italian[^.]{0,30}\b(b2|c1|c2)\b'
+
+scoring:
+  # Gemini model codes, tried in order. The "-latest" alias tracks Google's newest Flash model.
+  models: [gemini-flash-latest, gemini-3.5-flash-lite]
+  batch_size: 8
+  max_description_chars: 1800
+  min_score: 55
+
+digest:
+  subject_prefix: Job Radar
+  max_per_region: 15
+  send_when_empty: true
+  cv_labels:
+    italy:
+      ml: AI/ML CV (English)
+      swe: Software CV (English)
+    italy_it:
+      ml: AI/ML CV (Italian)
+      swe: Software CV (Italian)
+    pakistan:
+      ml: AI/ML CV (Pakistan)
+      swe: Software CV (Pakistan)
+
+state:
+  path: state/seen.json
+  ttl_days: 60

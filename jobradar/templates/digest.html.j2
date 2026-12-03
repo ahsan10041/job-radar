@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f2933;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:680px;">
+
+<tr><td style="padding:0 4px 16px 4px;">
+  <div style="font-size:22px;font-weight:700;color:#1f2a44;">{{ heading }}</div>
+  <div style="font-size:14px;color:#52606d;margin-top:4px;">
+    {{ run_date }} &middot; {{ total_shown }} new match{{ '' if total_shown == 1 else 'es' }}
+    {%- if top_count %} &middot; {{ top_count }} strong{% endif %}
+    &middot; {{ considered }} new postings screened
+  </div>
+</td></tr>
+
+{% if not sections %}
+<tr><td style="background:#ffffff;border-radius:10px;padding:20px;font-size:15px;color:#52606d;">
+  No new postings cleared the bar today. The radar will check again tomorrow.
+</td></tr>
+{% endif %}
+
+{% for section in sections %}
+<tr><td style="padding:18px 4px 8px 4px;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4f46e5;">
+  {{ section.title }} &middot; {{ section.jobs|length }}
+</td></tr>
+{% for job in section.jobs %}
+<tr><td style="background:#ffffff;border-radius:10px;padding:16px 18px;border-left:4px solid {{ job.color }};">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <tr>
+    <td style="vertical-align:top;">
+      <a href="{{ job.url }}" style="font-size:16px;font-weight:700;color:#1f2a44;text-decoration:none;">{{ job.title }}</a>
+      <div style="font-size:14px;color:#3e4c59;margin-top:3px;">{{ job.company or 'Company not listed' }}{% if job.location %} &middot; {{ job.location }}{% endif %}</div>
+    </td>
+    <td style="vertical-align:top;text-align:right;white-space:nowrap;padding-left:12px;">
+      <span style="display:inline-block;min-width:34px;padding:4px 8px;border-radius:14px;background:{{ job.color }};color:#ffffff;font-size:13px;font-weight:700;text-align:center;">{{ job.score }}</span>
+    </td>
+  </tr>
+  </table>
+  <div style="font-size:14px;color:#3e4c59;margin-top:8px;line-height:1.45;">{{ job.reason }}</div>
+  <div style="font-size:12px;color:#7b8794;margin-top:8px;">
+    <strong style="color:#1f2a44;">Send: {{ job.cv }}</strong>
+    &middot; {{ job.source }}
+    {%- if job.posted %} &middot; posted {{ job.posted }}{% endif %}
+    {%- for flag in job.flags %} &middot; {{ flag }}{% endfor %}
+  </div>
+  {% if job.apply_url and job.apply_url != job.url %}
+  <div style="font-size:12px;margin-top:6px;"><a href="{{ job.apply_url }}" style="color:#4f46e5;">Apply on company site</a></div>
+  {% endif %}
+</td></tr>
+<tr><td style="height:10px;line-height:10px;font-size:0;">&nbsp;</td></tr>
+{% endfor %}
+{% endfor %}
+
+<tr><td style="padding:20px 4px 6px 4px;font-size:12px;font-weight:700;color:#52606d;text-transform:uppercase;letter-spacing:0.06em;">Source health</td></tr>
+<tr><td style="background:#ffffff;border-radius:10px;padding:12px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:12px;color:#3e4c59;">
+  {% for report in sources %}
+  <tr>
+    <td style="padding:3px 0;">{{ report.name }}</td>
+    <td style="padding:3px 0;text-align:right;white-space:nowrap;">{{ report.fetched }} fetched</td>
+  </tr>
+  {% for error in report.errors %}
+  <tr><td colspan="2" style="padding:0 0 4px 10px;color:#b42318;">{{ error }}</td></tr>
+  {% endfor %}
+  {% endfor %}
+  </table>
+  <div style="font-size:12px;color:#7b8794;margin-top:10px;line-height:1.5;">
+    Screening: {{ considered }} new after de-duplication &middot; dropped by rules: {{ dropped_summary or 'none' }}
+    &middot; below score {{ min_score }}: {{ below_threshold }}
+    {%- if scoring_model %} &middot; scored with {{ scoring_model }}{% endif %}
+    {%- for error in scoring_errors %}<br><span style="color:#b42318;">{{ error }}</span>{% endfor %}
+  </div>
+</td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

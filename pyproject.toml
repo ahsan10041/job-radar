@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "job-radar"
+version = "1.0.0"
+description = "Daily filtered job digest from LinkedIn, Indeed, Glassdoor, Rozee.pk and Mustakbil"
+requires-python = ">=3.11"
+dependencies = [
+    "python-jobspy==1.5.0",
+    "google-genai==3.7.0",
+    "Jinja2==3.1.6",
+    "PyYAML==6.0.4",
+    "requests==2.34.2",
+    "beautifulsoup4==4.15.0",
+    "langdetect==1.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[tool.setuptools.packages.find]
+include = ["jobradar*"]
+
+[tool.setuptools.package-data]
+jobradar = ["templates/*.j2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
