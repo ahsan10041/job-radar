@@ -41,7 +41,7 @@ Scoring rubric (0 to 100):
 - 0-49: poor fit (senior roles, 4+ years required, unrelated stack, non-engineering work).
 - If the job requires fluent or professional Italian, cap the score at 30 and set italian_required true.
   A posting merely written in Italian is not proof that Italian is required; judge from the content.
-- Do not penalise start dates or availability.
+- Do not penalise start dates, availability or the need to relocate.
 
 For each posting return: id, score, track ("ml" for AI/ML/computer vision/data science roles, "swe" for
 software/backend/web roles), seniority, italian_required, and reason: one plain sentence of at most
