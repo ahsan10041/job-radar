@@ -1,7 +1,7 @@
 # Job Radar configuration. Edit this file to change what gets searched and how jobs are ranked.
 
 profile: |
-  Ahsan Ali. Master's student in Computer Science at Sapienza University of Rome, graduating June 2027
+  Ahsan Ali. Master's student in Computer Science at Sapienza University of Rome, graduating March 2027
   (average grade 27/30, all coursework completed, thesis in progress). Bachelor of Science in Computer
   Science, University of Debrecen, Hungary (GPA 4.27/5, Stipendium Hungaricum scholarship).
 
@@ -28,7 +28,7 @@ profile: |
   software engineer, backend and Python developer roles at entry, junior or graduate level
   (up to about 2 years of experience). Graduate programmes are a strong fit.
   Targets: Rome (on-site or hybrid), anywhere in Italy, remote roles open to Italy, and Pakistan
-  (remote now, on-site after relocating in mid 2027).
+  (remote now, on-site after relocating in March 2027).
 
 scraping:
   results_per_query: 20
